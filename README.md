@@ -1,3 +1,6 @@
+# hey everyone, rift here, this project will no longer be maintained actively, i may push a small launch fix here and there. but dont expect a new release
+
+
 ```
 ██╗  ██╗ █████╗  ██████╗██╗  ██╗███╗   ███╗ █████╗ ████████╗███████╗
 ██║  ██║██╔══██╗██╔════╝██║ ██╔╝████╗ ████║██╔══██╗╚══██╔══╝██╔════╝
