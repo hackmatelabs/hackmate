@@ -31,6 +31,34 @@ def _kext(name, note="", exe_name=""):
     return KextEntry(name=name, repo="", asset_pattern="", note=note, exe_name=exe_name)
 
 
+class AirportItlwmConfigTests(unittest.TestCase):
+    """Generated config must use the same WiFi kext that the downloader will fetch."""
+
+    def _bundle_paths(self, macos_major: int) -> set[str]:
+        profile = _profile(
+            platform="laptop",
+            wifi_chipset="intel",
+            wifi_name="Intel Wireless-AC 8265",
+            gpu_vendor="intel",
+            gpu_name="UHD 620",
+        )
+        config = config_gen.generate(
+            profile, _smbios(), macos_major=macos_major,
+            wifi_kext_mode="AirportItlwm",
+        )
+        return {entry["BundlePath"] for entry in config["Kernel"]["Add"]}
+
+    def test_sequoia_config_gets_itlwm_instead_of_airportitlwm(self):
+        bundles = self._bundle_paths(15)
+        self.assertIn("itlwm.kext", bundles)
+        self.assertNotIn("AirportItlwm.kext", bundles)
+
+    def test_sonoma_config_keeps_airportitlwm(self):
+        bundles = self._bundle_paths(14)
+        self.assertIn("AirportItlwm.kext", bundles)
+        self.assertNotIn("itlwm.kext", bundles)
+
+
 class SortKextsTests(unittest.TestCase):
     def test_kexts_are_sorted_to_load_order(self):
         kexts_in = [_kext("AppleALC"), _kext("Lilu"), _kext("WhateverGreen")]

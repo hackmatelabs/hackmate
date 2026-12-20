@@ -72,6 +72,21 @@ class HardwareDrivenTests(unittest.TestCase):
         decisions = rationale.explain(_profile(audio_codec=""))
         self.assertFalse(any(d.setting == "alcid" for d in decisions))
 
+    def test_sequoia_airport_mode_reports_itlwm_fallback(self):
+        profile = _profile(
+            platform="laptop",
+            wifi_chipset="intel",
+            wifi_name="Intel Wireless-AC 8265",
+            gpu_vendor="intel",
+            gpu_name="UHD 620",
+        )
+        decisions = rationale.explain(
+            profile, macos_major=15, wifi_kext_mode="AirportItlwm"
+        )
+        kexts = {d.setting for d in decisions if d.section == "Kexts"}
+        self.assertIn("itlwm", kexts)
+        self.assertNotIn("AirportItlwm", kexts)
+
 
 if __name__ == "__main__":
     unittest.main()
