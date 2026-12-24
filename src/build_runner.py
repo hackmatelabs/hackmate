@@ -230,7 +230,9 @@ def run(params: dict, emit) -> dict:
 
         ui(45, "Selecting kexts...")
         log("── Selecting kexts...", "header")
-        kexts = select_kexts(profile, wifi_kext_mode=wifi_kext_mode)
+        kexts = select_kexts(profile, wifi_kext_mode=wifi_kext_mode, macos_major=macos_major)
+        if wifi_kext_mode == "AirportItlwm" and any(k.name == "itlwm" for k in kexts):
+            log("  AirportItlwm has no build for this macOS — using itlwm + HeliPort", "warn")
         log(f"  {len(kexts)} kexts selected for this hardware", "ok")
 
         ui(50, f"{'Verifying' if repair else 'Downloading'} {len(kexts)} kexts...")
@@ -271,7 +273,7 @@ def run(params: dict, emit) -> dict:
         config_path.write_bytes(plistlib.dumps(cfg, fmt=plistlib.FMT_XML))
 
         extras_dir = Path(mount) / "EFI" / "HackMate-Extras"
-        if wifi_kext_mode == "itlwm":
+        if any(k.name == "itlwm" for k in kexts):
             heliport_ok = download_heliport(extras_dir, progress_cb=lambda m: log(f"  {m}", "info"))
             if heliport_ok:
                 log("  HeliPort saved to EFI/HackMate-Extras/", "ok")

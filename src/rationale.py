@@ -155,10 +155,12 @@ def _smbios_decisions(profile: HardwareProfile, amd: bool) -> list[Decision]:
     )]
 
 
-def _kext_decisions(profile: HardwareProfile, wifi_kext_mode: str, amd: bool) -> list[Decision]:
+def _kext_decisions(profile: HardwareProfile, wifi_kext_mode: str, macos_major: int,
+                    amd: bool) -> list[Decision]:
     reasons = {name: entry.note for name, entry in KEXT_DB.items()}
     out: list[Decision] = []
-    for kext in select_kexts(profile, wifi_kext_mode=wifi_kext_mode):
+    for kext in select_kexts(profile, wifi_kext_mode=wifi_kext_mode,
+                             macos_major=macos_major):
         out.append(Decision(
             "Kexts", kext.name, "included",
             reasons.get(kext.name, "required for this hardware"),
@@ -167,8 +169,10 @@ def _kext_decisions(profile: HardwareProfile, wifi_kext_mode: str, amd: bool) ->
     return out
 
 
-def _ssdt_decisions(profile: HardwareProfile, wifi_kext_mode: str, amd: bool) -> list[Decision]:
-    kexts = select_kexts(profile, wifi_kext_mode=wifi_kext_mode)
+def _ssdt_decisions(profile: HardwareProfile, wifi_kext_mode: str, macos_major: int,
+                    amd: bool) -> list[Decision]:
+    kexts = select_kexts(profile, wifi_kext_mode=wifi_kext_mode,
+                         macos_major=macos_major)
     out: list[Decision] = []
     for name in _required_ssdts(profile, kexts):
         out.append(Decision(
@@ -309,8 +313,8 @@ def explain(
     decisions: list[Decision] = []
     decisions += _macos_decisions(profile, macos_major, amd)
     decisions += _smbios_decisions(profile, amd)
-    decisions += _ssdt_decisions(profile, wifi_kext_mode, amd)
-    decisions += _kext_decisions(profile, wifi_kext_mode, amd)
+    decisions += _ssdt_decisions(profile, wifi_kext_mode, macos_major, amd)
+    decisions += _kext_decisions(profile, wifi_kext_mode, macos_major, amd)
     decisions += _kernel_decisions(profile, amd)
     decisions += _bootarg_decisions(profile, macos_major, amd)
     decisions += _deviceprops_decisions(profile, macos_major, amd)

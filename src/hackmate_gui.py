@@ -1520,7 +1520,12 @@ class InstallScreen(Screen):
             ui(45, "Selecting kexts...")
             log("── Selecting kexts...", "header")
             from kexts import select_kexts as select_kexts_local, download_kexts
-            kexts = select_kexts_local(profile, wifi_kext_mode=self.app.wifi_kext_mode)
+            kexts = select_kexts_local(
+                profile, wifi_kext_mode=self.app.wifi_kext_mode,
+                macos_major=macos_major,
+            )
+            if self.app.wifi_kext_mode == "AirportItlwm" and any(k.name == "itlwm" for k in kexts):
+                log("AirportItlwm has no build for this macOS — using itlwm + HeliPort instead", "warn")
             log(f"  {len(kexts)} kexts selected for this hardware", "ok")
 
             ui(50, f"{'Verifying' if repair else 'Downloading'} {len(kexts)} kexts...")
@@ -1562,7 +1567,7 @@ class InstallScreen(Screen):
 
             from kexts import download_heliport, download_usbtoolbox_app
             extras_dir = Path(mount) / "EFI" / "HackMate-Extras"
-            if self.app.wifi_kext_mode == "itlwm":
+            if any(k.name == "itlwm" for k in kexts):
                 ok = download_heliport(extras_dir, progress_cb=lambda m: log(f"  {m}", "info"))
                 if ok:
                     log("  HeliPort saved to EFI/HackMate-Extras/", "ok")
