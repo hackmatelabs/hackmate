@@ -1,10 +1,13 @@
 """Create an attachable VirtualBox boot disk from an EFI + Recovery tree."""
 
 import ctypes
+import re
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+
+from compat import IS_WINDOWS
 
 
 def _free_drive_letter() -> str:
@@ -16,19 +19,33 @@ def _free_drive_letter() -> str:
     raise RuntimeError("no free Windows drive letter is available for the VirtualBox disk")
 
 
-def _next_path(folder: Path) -> Path:
-    base = folder / "HackMate-Monterey-VirtualBox-Boot.vhd"
+def _safe_label(label: str) -> str:
+    text = re.sub(r"[^A-Za-z0-9._-]+", "-", str(label or "").strip())
+    return text.strip("-._") or "macOS"
+
+
+def _next_path(folder: Path, macos_name: str = "") -> Path:
+    label = _safe_label(macos_name)
+    base = folder / f"HackMate-{label}-VirtualBox-Boot.vhd"
     if not base.exists():
         return base
     for n in range(2, 100):
-        candidate = folder / f"HackMate-Monterey-VirtualBox-Boot-{n}.vhd"
+        candidate = folder / f"HackMate-{label}-VirtualBox-Boot-{n}.vhd"
         if not candidate.exists():
             return candidate
     raise RuntimeError("too many existing HackMate VirtualBox boot disks in output folder")
 
 
-def create_boot_vhd(source: Path, log=None) -> Path:
-    """Package source/EFI and source/com.apple.recovery.boot in a 2 GiB VHD."""
+def create_boot_vhd(source: Path, log=None, macos_name: str = "") -> Path:
+    """Package source/EFI and source/com.apple.recovery.boot in a 2 GiB VHD.
+
+    VHD assembly currently uses Windows DiskPart; fail clearly instead of
+    crashing with AttributeError when called on Linux or macOS.
+    """
+    if not IS_WINDOWS:
+        raise RuntimeError(
+            "VirtualBox VHD packaging is currently supported only on Windows hosts"
+        )
     source = Path(source)
     efi = source / "EFI"
     recovery = source / "com.apple.recovery.boot"
@@ -37,7 +54,8 @@ def create_boot_vhd(source: Path, log=None) -> Path:
     if not recovery.exists():
         raise RuntimeError("macOS Recovery is missing; build/download recovery before packaging VirtualBox media")
 
-    out = _next_path(source)
+    label = str(macos_name or "macOS")
+    out = _next_path(source, label)
     letter = _free_drive_letter()
     script = "\n".join((
         f'create vdisk file="{out}" maximum=2048 type=expandable',
@@ -57,7 +75,7 @@ def create_boot_vhd(source: Path, log=None) -> Path:
         mounted = True
         target = Path(f"{letter}:\\")
         if log:
-            log(f"  Copying EFI and Monterey Recovery to {out.name}...")
+            log(f"  Copying EFI and {label} Recovery to {out.name}...")
         shutil.copytree(efi, target / "EFI")
         shutil.copytree(recovery, target / "com.apple.recovery.boot")
         return out

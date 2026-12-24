@@ -1694,6 +1694,13 @@ class USBScreen(Screen):
         items = [ListItem(Label(f"  {name}   {size}   {label}")) for name, size, label in drives]
         if not items:
             items = [ListItem(Label("  No USB drives detected — plug one in and re-open this screen"))]
+        buttons = [
+            Button("Build & Install EFI", id="install", classes="primary"),
+            Button("Don't have USB",      id="no-usb",  classes="primary"),
+        ]
+        if IS_WINDOWS:
+            buttons.append(Button("Build for VirtualBox", id="vbox", classes="primary"))
+        buttons.append(Button("← Back", id="back", classes="back"))
 
         yield Header()
         yield Container(
@@ -1704,10 +1711,7 @@ class USBScreen(Screen):
                 Static(""),
                 ListView(*items, id="usb-list"),
                 Static(""),
-                Button("Build & Install EFI", id="install", classes="primary"),
-                Button("Don't have USB",      id="no-usb",  classes="primary"),
-                Button("Build for VirtualBox", id="vbox",   classes="primary"),
-                Button("← Back",              id="back",    classes="back"),
+                *buttons,
                 classes="screen-inner"
             )
         )
@@ -3124,7 +3128,11 @@ class InstallScreen(Screen):
                 log("", "info")
                 log("── Packaging EFI + Recovery into a VirtualBox VHD...", "header")
                 import virtualbox_media
-                vhd_path = virtualbox_media.create_boot_vhd(Path(mount), log=lambda m: log(f"  {m}", "info"))
+                vhd_path = virtualbox_media.create_boot_vhd(
+                    Path(mount),
+                    log=lambda m: log(f"  {m}", "info"),
+                    macos_name=version.name if version else "",
+                )
                 ui(100, "VirtualBox boot disk ready!")
                 log("══════════════════════════════════════════════════", "header")
                 log("  VirtualBox boot disk generated!", "ok")
